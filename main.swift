@@ -154,10 +154,20 @@ let font: NSFont = {
 }()
 /// Larghezza fissa (spazio per "88,8 M"): la barra non si muove quando cambiano i numeri.
 let largo = ceil(NSAttributedString(string: "88,8 M", attributes: [.font: font]).size().width)
-/// Satellite come su iPhone quando manca il campo (17 x 17 punti): corpo, due pannelli, e le onde verso terra.
-func disegnaSatellite(_ colore: NSColor) {
+/// Linea sottile sotto le tacche o il satellite: batteria dell'iPhone, verde in carica, rossa dal 20% in giù.
+let largaLinea: CGFloat = 18.1, spessa: CGFloat = 1.7
+/// Tacche + linea (15,7 punti) centrate in altezza rispetto a rete + operatore.
+var fondoLinea: CGFloat { (filo.alto + filo.basso - 15.7) / 2 }
+func lineaBatteria(_ batteria: Int, _ inCarica: Bool, _ colore: NSColor) {
+    func linea(_ w: CGFloat, _ c: NSColor) { c.setFill(); NSBezierPath(roundedRect: NSRect(x: 0, y: fondoLinea, width: w, height: spessa), xRadius: spessa / 2, yRadius: spessa / 2).fill() }
+    linea(largaLinea, colore.withAlphaComponent(0.3))
+    if batteria > 0 { linea(max(spessa, largaLinea * CGFloat(min(100, batteria)) / 100), inCarica ? .systemGreen : batteria <= 20 ? .systemRed : colore) }
+}
+/// Satellite come su iPhone quando manca il campo: corpo, due pannelli, e le onde verso terra. Sotto, la batteria.
+func disegnaSatellite(_ colore: NSColor, batteria: Int, inCarica: Bool) {
+    lineaBatteria(batteria, inCarica, colore)
     let cg = NSGraphicsContext.current!.cgContext
-    cg.saveGState(); cg.translateBy(x: 8.5, y: 11); cg.rotate(by: -.pi / 4)
+    cg.saveGState(); cg.translateBy(x: largaLinea / 2, y: fondoLinea + spessa + 7.6); cg.scaleBy(x: 0.88, y: 0.88); cg.rotate(by: -.pi / 4)
     colore.setFill(); colore.setStroke()
     NSBezierPath(roundedRect: NSRect(x: -1.9, y: -2.6, width: 3.8, height: 5.2), xRadius: 1, yRadius: 1).fill()
     for v in [CGFloat(-1), 1] {
@@ -187,13 +197,8 @@ let filo: (alto: CGFloat, basso: CGFloat) = {
     let nome = NSAttributedString(string: operatore, attributes: [.font: NSFont.systemFont(ofSize: 9, weight: .regular), .foregroundColor: colore])
     let testo = max(rete.length == 0 ? 0 : rete.size().width, nome.length == 0 ? 0 : nome.size().width)
     if disegna {
-        // linea sottile sotto le tacche: batteria dell'iPhone, verde in carica, rossa dal 20% in giù
-        let largaLinea: CGFloat = 18.1, spessa: CGFloat = 1.7
-        // tacche + linea (15,7 punti) centrate in altezza rispetto a rete + operatore
-        let fondo = (filo.alto + filo.basso - 15.7) / 2, y = fondo + spessa + 2.2
-        func linea(_ w: CGFloat, _ c: NSColor) { c.setFill(); NSBezierPath(roundedRect: NSRect(x: 0, y: fondo, width: w, height: spessa), xRadius: spessa / 2, yRadius: spessa / 2).fill() }
-        linea(largaLinea, colore.withAlphaComponent(0.3))
-        if batteria > 0 { linea(max(spessa, largaLinea * CGFloat(min(100, batteria)) / 100), inCarica ? .systemGreen : batteria <= 20 ? .systemRed : colore) }
+        lineaBatteria(batteria, inCarica, colore)
+        let y = fondoLinea + spessa + 2.2
         for n in 0..<4 {
             (n < tacche ? segnale : segnale.withAlphaComponent(0.3)).setFill()
             NSBezierPath(roundedRect: NSRect(x: CGFloat(n) * 5, y: y, width: 3.1, height: [4, 6.3, 9, 11.8][n]), xRadius: 1.25, yRadius: 1.25).fill()
@@ -204,15 +209,15 @@ let filo: (alto: CGFloat, basso: CGFloat) = {
     return testo > 0 ? ceil(x + testo) : 19
 }
 func disegna(_ giu: String, _ su: String, _ colore: NSColor, tipo: String = "", operatore: String = "", tacche: Int = 0, senzaCampo: Bool = false, soloSatellite: Bool = false, roaming: Bool = false, batteria: Int = 0, inCarica: Bool = false) -> NSImage {
-    if soloSatellite { return NSImage(size: NSSize(width: 17, height: 22), flipped: false) { _ in disegnaSatellite(colore); return true } }
+    if soloSatellite { return NSImage(size: NSSize(width: 19, height: 22), flipped: false) { _ in disegnaSatellite(colore, batteria: batteria, inCarica: inCarica); return true } }
     // con l'hotspot, a destra delle velocità: il campo dell'iPhone, o il satellite
     let mostra = senzaCampo || !tipo.isEmpty || !operatore.isEmpty
-    let w = !mostra ? 0 : senzaCampo ? 17 : campo(tipo, operatore, tacche, colore, roaming: roaming, disegna: false), dx = w > 0 ? w + 10 : 0
+    let w = !mostra ? 0 : senzaCampo ? 19 : campo(tipo, operatore, tacche, colore, roaming: roaming, disegna: false), dx = w > 0 ? w + 10 : 0
     return NSImage(size: NSSize(width: dx + 10 + largo, height: 22), flipped: false) { _ in
         if mostra {
             let cg = NSGraphicsContext.current!.cgContext
             cg.saveGState(); cg.translateBy(x: 10 + largo + 10, y: 0)
-            if senzaCampo { disegnaSatellite(colore) } else { campo(tipo, operatore, tacche, colore, roaming: roaming, batteria: batteria, inCarica: inCarica, disegna: true) }
+            if senzaCampo { disegnaSatellite(colore, batteria: batteria, inCarica: inCarica) } else { campo(tipo, operatore, tacche, colore, roaming: roaming, batteria: batteria, inCarica: inCarica, disegna: true) }
             cg.restoreGState()
         }
         for (t, y, verso, tinta) in [(su, CGFloat(11), CGFloat(1), NSColor.systemGreen), (giu, 0, -1, NSColor.systemBlue)] {
@@ -376,7 +381,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 let args = CommandLine.arguments
 /// Dati finti per vedere tutti i casi: --demo nella barra vera, --tutte <png> in un'immagine.
-let batterieDemo = [100, 75, 60, 45, 30, 15, 50, 0]
+let batterieDemo = [100, 75, 60, 45, 30, 15, 50, 65]
 let casiDemo: [(nome: String, tipo: String, tacche: Int, op: String, giu: Double, su: Double)] = [
     ("5G", "5G", 4, "W3", 38_600_000, 6_200_000), ("4G", "4G", 4, "ho.", 12_400_000, 2_100_000), ("LTE", "LTE", 3, "TIM", 8_300_000, 1_400_000),
     ("3G", "3G", 3, "ho.", 640_000, 120_000), ("EDGE", "EDGE", 2, "TIM", 22_000, 9_000), ("GPRS", "GPRS", 1, "TIM", 5_000, 2_000), ("Roaming", "5G", 3, "ho.", 9_700_000, 1_900_000), ("Senza campo", "", 0, "", 0, 0)]
@@ -386,7 +391,7 @@ if args.count >= 3, args[1] == "--tutte" {
         for (n, c) in casiDemo.enumerated() {
             let y = CGFloat(casiDemo.count - 1 - n) * 104
             NSAttributedString(string: c.nome + (batterieDemo[n] > 0 ? " · \(batterieDemo[n])%" + (n == 2 ? " in carica" : "") : ""), attributes: [.font: NSFont.systemFont(ofSize: 24), .foregroundColor: NSColor.lightGray]).draw(at: NSPoint(x: 24, y: y + 38))
-            let cg = NSGraphicsContext.current!.cgContext; cg.saveGState(); cg.translateBy(x: 210, y: y + 8); cg.scaleBy(x: 4, y: 4)
+            let cg = NSGraphicsContext.current!.cgContext; cg.saveGState(); cg.translateBy(x: c.tipo.isEmpty ? 398 : 210, y: y + 8); cg.scaleBy(x: 4, y: 4)
             let i = disegna(corta(c.giu), corta(c.su), .white, tipo: c.tipo, operatore: c.op, tacche: c.tacche, senzaCampo: c.tipo.isEmpty, soloSatellite: c.tipo.isEmpty, roaming: c.nome == "Roaming", batteria: batterieDemo[n], inCarica: n == 2)
             i.draw(in: NSRect(origin: .zero, size: i.size)); cg.restoreGState()
         }

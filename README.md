@@ -6,7 +6,7 @@
 
 **Upload e download nella barra dei menu del Mac. Con l'hotspot dell'iPhone, anche operatore, tipo di rete, segnale e batteria del telefono.**
 
-![Versione](https://img.shields.io/badge/versione-1.3-0D8C9E)
+![Versione](https://img.shields.io/badge/versione-1.4-0D8C9E)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
 ![Dipendenze](https://img.shields.io/badge/dipendenze-nessuna-2ea44f)
@@ -25,9 +25,9 @@
 | ↕️ **Upload e download** | Su due righe, con larghezza fissa: la barra non si muove quando cambiano i numeri. |
 | 📶 **Segnale dell'iPhone** | Con l'hotspot mostra le tacche e il tipo di rete: 5G, 4G, LTE, 3G, EDGE, GPRS. |
 | 🏷️ **Operatore** | Il nome dell'operatore, ricontrollato ogni 5 minuti e quando cambia il tipo di rete. |
-| 🔋 **Batteria dell'iPhone** | Linea sottile sotto le tacche: verde in carica, rossa dal 20% in giù. |
+| 🔋 **Batteria dell'iPhone** | Linea sottile sotto le tacche, o sotto il satellite: verde in carica, rossa dal 20% in giù. |
 | 🌍 **Roaming** | Segnale giallo se sei su una rete estera. |
-| 🛰️ **Senza campo** | Un satellite al posto di velocità e segnale. |
+| 🛰️ **Senza campo** | Un satellite al posto di velocità e segnale, con sotto la batteria dell'iPhone. |
 | ∑ **Conteggi** | Nel menu: velocità massime e dati scaricati e inviati. |
 | 🪶 **Leggero** | Si aggiorna ogni 2 secondi, ogni 4 a batteria, e si ferma a schermo spento. |
 
@@ -45,7 +45,7 @@
 | `6,2 M` ↑ verde | **Upload**, in MB al secondo (`K` = KB al secondo) |
 | `38,6 M` ↓ blu | **Download** |
 | Tacche con `5G` e operatore | Il Mac usa l'**hotspot** dell'iPhone |
-| Linea sotto le tacche | **Batteria dell'iPhone** |
+| Linea sotto le tacche o il satellite | **Batteria dell'iPhone** |
 | Tacche gialle | **Roaming** |
 | 🛰️ Satellite | L'iPhone **non ha campo** |
 | Nessuna icona | Il Mac non è collegato a nessuna rete |
@@ -102,6 +102,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 
 | Versione | Data | Cosa è arrivato |
 |---|---|---|
+| **1.4** | 22/12/2026 | Batteria dell'iPhone anche sotto il satellite, quando non c'è campo |
 | **1.3** | 20/12/2026 | Upload sopra e download sotto; il nome dell'operatore viene ricercato finché non si trova |
 | **1.2** | 19/12/2026 | Roaming, satellite senza campo, batteria dell'iPhone, icona nascosta senza rete, consumi ridotti |
 | **1.1** | 19/12/2026 | Hotspot dell'iPhone: tacche, tipo di rete e operatore |
