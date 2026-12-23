@@ -6,7 +6,7 @@
 
 **Upload e download nella barra dei menu del Mac. Con l'hotspot dell'iPhone, anche operatore, tipo di rete, segnale e batteria del telefono.**
 
-![Versione](https://img.shields.io/badge/versione-1.4-0D8C9E)
+![Versione](https://img.shields.io/badge/versione-1.5-0D8C9E)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
 ![Dipendenze](https://img.shields.io/badge/dipendenze-nessuna-2ea44f)
@@ -29,6 +29,7 @@
 | 🌍 **Roaming** | Segnale giallo se sei su una rete estera. |
 | 🛰️ **Senza campo** | Un satellite al posto di velocità e segnale, con sotto la batteria dell'iPhone. |
 | ∑ **Conteggi** | Nel menu: velocità massime e dati scaricati e inviati. |
+| 👁️ **Velocità a scelta** | Dal menu puoi togliere i numeri: restano le frecce, che si colorano quando passano dati. |
 | 🪶 **Leggero** | Si aggiorna ogni 2 secondi, ogni 4 a batteria, e si ferma a schermo spento. |
 
 > [!NOTE]
@@ -43,12 +44,17 @@
 | Nella barra | Significato |
 |---|---|
 | `6,2 M` ↑ verde | **Upload**, in MB al secondo (`K` = KB al secondo) |
-| `38,6 M` ↓ blu | **Download** |
+| `38,6 M` ↓ arancione | **Download** |
+| Frecce grigie | Non passa niente |
 | Tacche con `5G` e operatore | Il Mac usa l'**hotspot** dell'iPhone |
 | Linea sotto le tacche o il satellite | **Batteria dell'iPhone** |
 | Tacche gialle | **Roaming** |
 | 🛰️ Satellite | L'iPhone **non ha campo** |
 | Nessuna icona | Il Mac non è collegato a nessuna rete |
+
+**Senza i numeri** ("Mostra la velocità nella barra" spento): sopra con la velocità, sotto senza. Con l'hotspot le frecce stanno sopra le tacche basse e non occupano spazio in più.
+
+<img src="immagini/senza-velocita.png" alt="Con e senza la velocità" width="80%">
 
 ---
 
@@ -102,6 +108,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 
 | Versione | Data | Cosa è arrivato |
 |---|---|---|
+| **1.5** | 23/12/2026 | Opzione per nascondere i numeri e lasciare solo le frecce; download arancione |
 | **1.4** | 22/12/2026 | Batteria dell'iPhone anche sotto il satellite, quando non c'è campo |
 | **1.3** | 20/12/2026 | Upload sopra e download sotto; il nome dell'operatore viene ricercato finché non si trova |
 | **1.2** | 19/12/2026 | Roaming, satellite senza campo, batteria dell'iPhone, icona nascosta senza rete, consumi ridotti |
@@ -115,7 +122,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 Il progetto è nato chiedendo le cose a Claude, una alla volta. Questi sono i messaggi principali, in ordine:
 
 <details>
-<summary><b>Mostra i 7 prompt</b></summary>
+<summary><b>Mostra i 9 prompt</b></summary>
 
 1. se il mac è connesso via hotspot dall'iphone, mostrami anche con quale operatore e a che "G" sta andando (5G, 4G, 3G, LTE, EDGE, GPRS)
 2. metti a destra icona del segnale e operatore rispetto alla velocità di download e upload
@@ -124,6 +131,8 @@ Il progetto è nato chiedendo le cose a Claude, una alla volta. Questi sono i me
 5. se è in roaming, colora di giallo l'icona del campo
 6. sotto l'icona del campo mettimi una linea sottile che sta a significare la percentuale della batteria
 7. scambia la posizione di download e upload
+8. mostrami l'opzione se mostrare o meno la velocità, poi modifica il colore del download da blu ad arancione
+9. quando non compaiono i numeri metti le frecce accanto
 
 </details>
 

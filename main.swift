@@ -208,26 +208,31 @@ let filo: (alto: CGFloat, basso: CGFloat) = {
     }
     return testo > 0 ? ceil(x + testo) : 19
 }
-func disegna(_ giu: String, _ su: String, _ colore: NSColor, tipo: String = "", operatore: String = "", tacche: Int = 0, senzaCampo: Bool = false, soloSatellite: Bool = false, roaming: Bool = false, batteria: Int = 0, inCarica: Bool = false) -> NSImage {
+func disegna(_ giu: String, _ su: String, _ colore: NSColor, tipo: String = "", operatore: String = "", tacche: Int = 0, senzaCampo: Bool = false, soloSatellite: Bool = false, roaming: Bool = false, batteria: Int = 0, inCarica: Bool = false, numeri: Bool = true) -> NSImage {
     if soloSatellite { return NSImage(size: NSSize(width: 19, height: 22), flipped: false) { _ in disegnaSatellite(colore, batteria: batteria, inCarica: inCarica); return true } }
     // con l'hotspot, a destra delle velocità: il campo dell'iPhone, o il satellite
     let mostra = senzaCampo || !tipo.isEmpty || !operatore.isEmpty
     let w = !mostra ? 0 : senzaCampo ? 19 : campo(tipo, operatore, tacche, colore, roaming: roaming, disegna: false), dx = w > 0 ? w + 10 : 0
-    return NSImage(size: NSSize(width: dx + 10 + largo, height: 22), flipped: false) { _ in
+    // senza velocità restano le due frecce, che si accendono quando passa qualcosa, sempre affiancate: con il campo stanno sopra le tacche basse
+    let largo = numeri ? largo : 0, sulCampo = !numeri && mostra && !senzaCampo
+    let blocco: CGFloat = numeri ? 10 + largo : 12.5      // numeri e frecce, o solo le due frecce
+    return NSImage(size: NSSize(width: sulCampo ? w : dx + blocco, height: 22), flipped: false) { _ in
         if mostra {
             let cg = NSGraphicsContext.current!.cgContext
-            cg.saveGState(); cg.translateBy(x: 10 + largo + 10, y: 0)
+            cg.saveGState(); cg.translateBy(x: sulCampo ? 0 : blocco + 10, y: 0)
             if senzaCampo { disegnaSatellite(colore, batteria: batteria, inCarica: inCarica) } else { campo(tipo, operatore, tacche, colore, roaming: roaming, batteria: batteria, inCarica: inCarica, disegna: true) }
             cg.restoreGState()
         }
-        for (t, y, verso, tinta) in [(su, CGFloat(11), CGFloat(1), NSColor.systemGreen), (giu, 0, -1, NSColor.systemBlue)] {
+        for (t, y, verso, tinta) in [(su, CGFloat(11), CGFloat(1), NSColor.systemGreen), (giu, 0, -1, NSColor.systemOrange)] {
             let fermo = t == "0 K"
-            let c = y + 5.5, a = NSBezierPath()
+            let c = sulCampo ? fondoLinea + spessa + 13.05 : numeri ? y + 5.5 : 11, a = NSBezierPath()
             a.lineWidth = 1.3; a.lineCapStyle = .round; a.lineJoinStyle = .round
-            let fx = largo + 6.4      // numeri a sinistra, freccia a destra
-            a.move(to: NSPoint(x: fx, y: c - 3 * verso)); a.line(to: NSPoint(x: fx, y: c + 3 * verso))
-            a.move(to: NSPoint(x: fx - 2.4, y: c + 0.6 * verso)); a.line(to: NSPoint(x: fx, y: c + 3 * verso)); a.line(to: NSPoint(x: fx + 2.4, y: c + 0.6 * verso))
+            let fx = sulCampo ? (verso > 0 ? 2.2 : 6.7) : !numeri ? (verso > 0 ? 3.1 : 9.4) : largo + 6.4      // numeri a sinistra, freccia a destra
+            let m: CGFloat = sulCampo ? 3 : numeri ? 3 : 4.4, l: CGFloat = sulCampo ? 1.5 : 2.4      // mezza altezza e punta
+            a.move(to: NSPoint(x: fx, y: c - m * verso)); a.line(to: NSPoint(x: fx, y: c + m * verso))
+            a.move(to: NSPoint(x: fx - l, y: c + (m - l) * verso)); a.line(to: NSPoint(x: fx, y: c + m * verso)); a.line(to: NSPoint(x: fx + l, y: c + (m - l) * verso))
             (fermo ? colore.withAlphaComponent(0.4) : tinta).setStroke(); a.stroke()
+            if !numeri { continue }
             let s = NSAttributedString(string: t, attributes: [.font: font, .foregroundColor: fermo ? colore.withAlphaComponent(0.5) : colore])
             s.draw(at: NSPoint(x: largo - s.size().width, y: c - 0.37 - s.size().height / 2))      // centrato sulla freccia
         }
@@ -291,11 +296,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// ho. usa la rete Vodafone e da fuori non si distingue: lo dici tu dal menu.
     var nomeInBarra: String { operatore != "Vodafone" ? operatore : UserDefaults.standard.bool(forKey: "ho") ? "ho." : "VodaIT" }
+    var numeri: Bool { UserDefaults.standard.bool(forKey: "velocita") }
+    @objc func cambiaVelocita() { UserDefaults.standard.set(!numeri, forKey: "velocita"); mostra() }
     @objc func cambiaHo() { UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "ho"), forKey: "ho"); mostra() }
     func applicationDidFinishLaunching(_ n: Notification) {
         if CommandLine.arguments.contains("--demo") { item.button?.imagePosition = .imageOnly; demo(0); return }
         menu.delegate = self; menu.autoenablesItems = false; item.menu = menu; item.button?.imagePosition = .imageOnly
-        UserDefaults.standard.register(defaults: ["login": true, "ho": false])
+        UserDefaults.standard.register(defaults: ["login": true, "ho": false, "velocita": true])
         if UserDefaults.standard.bool(forKey: "login"), SMAppService.mainApp.status != .enabled { try? SMAppService.mainApp.register() }
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in self?.timer?.invalidate(); self?.timer = nil }
@@ -344,13 +351,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let d = Double(l - f.maxX); if inRete, d != daDestra { daDestra = d; UserDefaults.standard.set(d, forKey: "daDestra") }
         }
         guard inRete, let b = item.button else { return }
-        let a = velocita(giu), c = velocita(su), k = a + c + tipo + nomeInBarra + (senzaCampo ? "sat" : "") + (soloSatellite ? "solo" : "") + (roaming ? "roam" : "") + "b\(batteria)\(inCarica)" + "\(tacche)" + b.effectiveAppearance.name.rawValue
+        let a = velocita(giu), c = velocita(su), k = (numeri ? a + c : "solo\(corta(giu) == "0 K")\(corta(su) == "0 K")") + tipo + nomeInBarra + (senzaCampo ? "sat" : "") + (soloSatellite ? "solo" : "") + (roaming ? "roam" : "") + "b\(batteria)\(inCarica)" + "\(tacche)" + b.effectiveAppearance.name.rawValue
         if k == chiave { return }
         chiave = k
         if alle - scritto >= 30 { scritto = alle; try? ("\(a) \(c) | hotspot \(hotspot) in uso \(inUso) | \(tipo) \(nomeInBarra) batteria \(batteria) carica \(inCarica)\n").write(toFile: NSTemporaryDirectory() + "velocita-rete.txt", atomically: true, encoding: .utf8) }
         var colore = NSColor.labelColor
         b.effectiveAppearance.performAsCurrentDrawingAppearance { colore = NSColor(cgColor: NSColor.labelColor.cgColor) ?? .labelColor }
-        b.image = disegna(corta(giu), corta(su), colore, tipo: tipo, operatore: nomeInBarra, tacche: tacche, senzaCampo: senzaCampo, soloSatellite: soloSatellite, roaming: roaming, batteria: batteria, inCarica: inCarica); b.toolTip = "Rete: download \(a), upload \(c)"
+        b.image = disegna(corta(giu), corta(su), colore, tipo: tipo, operatore: nomeInBarra, tacche: tacche, senzaCampo: senzaCampo, soloSatellite: soloSatellite, roaming: roaming, batteria: batteria, inCarica: inCarica, numeri: numeri); b.toolTip = "Rete: download \(a), upload \(c)"
     }
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
@@ -367,6 +374,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         m.addItem(voce("arrow.down", "Download: \(velocita(giu)) · massimo \(velocita(maxGiu))"))
         m.addItem(voce("sum", "Dalle \(f.string(from: dal)): scaricati \(quanti(totGiu)), inviati \(quanti(totSu))"))
         m.addItem(.separator())
+        let vel = voce("speedometer", "Mostra la velocità nella barra", azione: #selector(cambiaVelocita), self); vel.state = numeri ? .on : .off; m.addItem(vel)
         m.addItem(voce("arrow.counterclockwise", "Azzera i conteggi", azione: #selector(azzera), self))
         let l = voce("power", "Apri all'accensione del Mac", azione: #selector(login), self); l.state = SMAppService.mainApp.status == .enabled ? .on : .off; m.addItem(l)
         m.addItem(voce("xmark.circle", "Chiudi", azione: #selector(esci), self))
@@ -415,6 +423,21 @@ if args.count >= 2, args[1] == "--hotspot" {      // prova: legge l'iPhone vicin
         let v = inRoaming(paeseMac: paeseDalFuso(f), paeseRete: r); print(v == atteso ? "OK " : "ERR", f, r, "roaming", v)
     }
     RunLoop.main.run(until: Date().addingTimeInterval(12)); a.ferma(); exit(0)
+}
+if args.count >= 3, args[1] == "--opzione" {      // con e senza velocità: hotspot, Wi-Fi, fermo, senza campo
+    let g = NSImage(size: NSSize(width: 1040, height: 420), flipped: false) { _ in
+        for (z, (sf, c)) in [(NSColor(white: 0.16, alpha: 1), NSColor.white), (NSColor(white: 0.93, alpha: 1), NSColor.black)].enumerated() {
+            sf.setFill(); NSRect(x: 0, y: z == 0 ? 210 : 0, width: 1040, height: 210).fill()
+            for q in 0..<2 { for (n, i) in [disegna("12,4 M", "840 K", c, tipo: "5G", operatore: "ho.", tacche: 3, batteria: 60, numeri: q == 0), disegna("12,4 M", "840 K", c, numeri: q == 0), disegna("0 K", "0 K", c, numeri: q == 0),
+                disegna("12,4 M", "840 K", c, senzaCampo: true, batteria: 60, numeri: q == 0)].enumerated() {
+                let cg = NSGraphicsContext.current!.cgContext; cg.saveGState(); cg.translateBy(x: [20, 400, 590, 780][n], y: (z == 0 ? 210 : 0) + (q == 0 ? 112 : 10)); cg.scaleBy(x: 3.8, y: 3.8)
+                i.draw(in: NSRect(origin: .zero, size: i.size)); cg.restoreGState(); if z == 0 { print(q == 0 ? "con" : "senza", n, i.size.width) }
+            } }
+        }
+        return true
+    }
+    if let t = g.tiffRepresentation, let r = NSBitmapImageRep(data: t), let p = r.representation(using: .png, properties: [:]) { try? p.write(to: URL(fileURLWithPath: args[2])) }
+    exit(0)
 }
 if args.count >= 3, args[1] == "--anteprima" {
     let g = NSImage(size: NSSize(width: 800, height: 210), flipped: false) { _ in
