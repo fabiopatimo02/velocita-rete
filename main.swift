@@ -239,6 +239,16 @@ func disegna(_ giu: String, _ su: String, _ colore: NSColor, tipo: String = "", 
         return true
     }
 }
+/// La velocità è alta? Si accende dopo circa 4 secondi (due letture, o una a batteria), si spegne dopo 10 secondi sotto la metà: i numeri non vanno e vengono.
+struct Forte {
+    static let giu = 2e6, su = 0.8e6      // 2 MB/s in download, 800 KB/s in upload: circa un terzo e metà di una linea da 50/12 Mbit
+    var acceso = false, alta = 0.0, altoAlle = 0.0, prima = 0.0
+    mutating func leggi(_ g: Double, _ s: Double, _ t: Double) {
+        alta = g >= Self.giu || s >= Self.su ? alta + min(5, t - prima) : 0; prima = t
+        if g >= Self.giu / 2 || s >= Self.su / 2 { altoAlle = t }
+        if alta >= 3.5 { acceso = true } else if acceso, t - altoAlle >= 10 { acceso = false }
+    }
+}
 func voce(_ simbolo: String, _ titolo: String, azione: Selector? = nil, _ chi: AnyObject? = nil) -> NSMenuItem {
     let m = NSMenuItem(title: titolo, action: azione, keyEquivalent: ""); m.target = chi; m.isEnabled = azione != nil
     let t = NSMutableAttributedString()
@@ -269,7 +279,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var giu = 0.0, su = 0.0, totGiu = 0.0, totSu = 0.0, maxGiu = 0.0, maxSu = 0.0, dal = Date()
     let ascolto = AscoltoIPhone()
     var daDestra = -1.0
-    var scritto = -999.0
+    var scritto = -999.0, numeriScritti = false
     var carica = Carica(), inCarica = false
     var persoAlle: Double?, paeseRete = "", paeseMac: String?, fusoVisto = "", roaming = false
     /// Senza campo le velocità non servono; se però Internet sta passando dal cavo restano, perché sono vere.
@@ -296,8 +306,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     /// ho. usa la rete Vodafone e da fuori non si distingue: lo dici tu dal menu.
     var nomeInBarra: String { operatore != "Vodafone" ? operatore : UserDefaults.standard.bool(forKey: "ho") ? "ho." : "VodaIT" }
-    var numeri: Bool { UserDefaults.standard.bool(forKey: "velocita") }
-    @objc func cambiaVelocita() { UserDefaults.standard.set(!numeri, forKey: "velocita"); mostra() }
+    /// Numeri nella barra: sempre, solo quando la velocità è alta, o mai (solo le frecce).
+    var sempre: Bool { UserDefaults.standard.bool(forKey: "velocita") }
+    var quandoForte: Bool { !sempre && UserDefaults.standard.bool(forKey: "velocitaForte") }
+    var forte = Forte(prima: ProcessInfo.processInfo.systemUptime)
+    var numeri: Bool { sempre || quandoForte && forte.acceso }
+    @objc func cambiaVelocita() { UserDefaults.standard.set(!sempre, forKey: "velocita"); mostra() }
+    @objc func cambiaForte() { let v = !quandoForte; UserDefaults.standard.set(v, forKey: "velocitaForte"); if v { UserDefaults.standard.set(false, forKey: "velocita") }; mostra() }
     @objc func cambiaHo() { UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "ho"), forKey: "ho"); mostra() }
     func applicationDidFinishLaunching(_ n: Notification) {
         if CommandLine.arguments.contains("--demo") { item.button?.imagePosition = .imageOnly; demo(0); return }
@@ -341,7 +356,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         prima = ora; alle = t; giu = g / dt; su = s / dt; totGiu += g; totSu += s
         if dt < 5 { maxGiu = max(maxGiu, giu); maxSu = max(maxSu, su) }
-        controllaHotspot(t); mostra()
+        forte.leggi(giu, su, t); controllaHotspot(t); mostra()
     }
     func mostra() {
         // nessuna rete: l'icona sparisce del tutto e torna da sola
@@ -354,7 +369,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let a = velocita(giu), c = velocita(su), k = (numeri ? a + c : "solo\(corta(giu) == "0 K")\(corta(su) == "0 K")") + tipo + nomeInBarra + (senzaCampo ? "sat" : "") + (soloSatellite ? "solo" : "") + (roaming ? "roam" : "") + "b\(batteria)\(inCarica)" + "\(tacche)" + b.effectiveAppearance.name.rawValue
         if k == chiave { return }
         chiave = k
-        if alle - scritto >= 30 { scritto = alle; try? ("\(a) \(c) | hotspot \(hotspot) in uso \(inUso) | \(tipo) \(nomeInBarra) batteria \(batteria) carica \(inCarica)\n").write(toFile: NSTemporaryDirectory() + "velocita-rete.txt", atomically: true, encoding: .utf8) }
+        if alle - scritto >= 30 || numeri != numeriScritti { scritto = alle; numeriScritti = numeri; try? ("\(a) \(c) | hotspot \(hotspot) in uso \(inUso) | \(tipo) \(nomeInBarra) batteria \(batteria) carica \(inCarica) | numeri \(numeri)\n").write(toFile: NSTemporaryDirectory() + "velocita-rete.txt", atomically: true, encoding: .utf8) }
         var colore = NSColor.labelColor
         b.effectiveAppearance.performAsCurrentDrawingAppearance { colore = NSColor(cgColor: NSColor.labelColor.cgColor) ?? .labelColor }
         b.image = disegna(corta(giu), corta(su), colore, tipo: tipo, operatore: nomeInBarra, tacche: tacche, senzaCampo: senzaCampo, soloSatellite: soloSatellite, roaming: roaming, batteria: batteria, inCarica: inCarica, numeri: numeri); b.toolTip = "Rete: download \(a), upload \(c)"
@@ -374,7 +389,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         m.addItem(voce("arrow.down", "Download: \(velocita(giu)) · massimo \(velocita(maxGiu))"))
         m.addItem(voce("sum", "Dalle \(f.string(from: dal)): scaricati \(quanti(totGiu)), inviati \(quanti(totSu))"))
         m.addItem(.separator())
-        let vel = voce("speedometer", "Mostra la velocità nella barra", azione: #selector(cambiaVelocita), self); vel.state = numeri ? .on : .off; m.addItem(vel)
+        let vel = voce("speedometer", "Mostra la velocità nella barra", azione: #selector(cambiaVelocita), self); vel.state = sempre ? .on : .off; m.addItem(vel)
+        let vf = voce("gauge.with.dots.needle.67percent", "Mostra solo con traffico intenso", azione: #selector(cambiaForte), self); vf.state = quandoForte ? .on : .off
+        vf.toolTip = "Compare oltre 2 MB/s in download o 800 KB/s in upload, sparisce dopo 10 secondi di calma"; m.addItem(vf)
         m.addItem(voce("arrow.counterclockwise", "Azzera i conteggi", azione: #selector(azzera), self))
         let l = voce("power", "Apri all'accensione del Mac", azione: #selector(login), self); l.state = SMAppService.mainApp.status == .enabled ? .on : .off; m.addItem(l)
         m.addItem(voce("xmark.circle", "Chiudi", azione: #selector(esci), self))
@@ -423,6 +440,19 @@ if args.count >= 2, args[1] == "--hotspot" {      // prova: legge l'iPhone vicin
         let v = inRoaming(paeseMac: paeseDalFuso(f), paeseRete: r); print(v == atteso ? "OK " : "ERR", f, r, "roaming", v)
     }
     RunLoop.main.run(until: Date().addingTimeInterval(12)); a.ferma(); exit(0)
+}
+if args.count >= 2, args[1] == "--forte" {
+    func ok(_ n: String, _ b: Bool) { print(b ? "OK " : "ERR", n) }
+    func giro(_ v: [(Double, Double)], ogni: Double = 2) -> [Bool] { var f = Forte(), t = 0.0; return v.map { t += ogni; f.leggi($0.0 * 1e6, $0.1 * 1e6, t); return f.acceso } }
+    ok("uso normale: niente numeri", giro(Array(repeating: (1.5, 0.5), count: 10)).allSatisfy { !$0 })
+    ok("un picco solo: niente", giro([(30, 0), (0, 0), (30, 0), (0, 0)]).allSatisfy { !$0 })
+    ok("download forte: dalla seconda lettura", giro([(12, 0), (12, 0), (12, 0)]) == [false, true, true])
+    ok("upload forte da solo", giro([(0, 1.2), (0, 1.2)]) == [false, true])
+    ok("cala un attimo e riprende: restano", giro([(12, 0), (12, 0), (0.5, 0), (0.5, 0), (12, 0), (0.5, 0), (0.5, 0)]).dropFirst().allSatisfy { $0 })
+    ok("va e viene sulla soglia: restano", giro([(2.2, 0), (2.2, 0), (1.6, 0), (2.2, 0), (1.6, 0), (1.2, 0), (1.6, 0), (1.6, 0), (1.6, 0)]).dropFirst().allSatisfy { $0 })
+    ok("finito: via dopo 10 secondi", giro([(12, 0), (12, 0)] + Array(repeating: (0, 0), count: 6)) == [false, true, true, true, true, true, false, false])
+    ok("a batteria (ogni 4 s): via dopo 12", giro([(12, 0), (12, 0)] + Array(repeating: (0, 0), count: 4), ogni: 4) == [true, true, true, true, false, false])
+    exit(0)
 }
 if args.count >= 3, args[1] == "--opzione" {      // con e senza velocità: hotspot, Wi-Fi, fermo, senza campo
     let g = NSImage(size: NSSize(width: 1040, height: 420), flipped: false) { _ in

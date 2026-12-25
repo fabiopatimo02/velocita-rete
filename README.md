@@ -6,7 +6,7 @@
 
 **Upload e download nella barra dei menu del Mac. Con l'hotspot dell'iPhone, anche operatore, tipo di rete, segnale e batteria del telefono.**
 
-![Versione](https://img.shields.io/badge/versione-1.5-0D8C9E)
+![Versione](https://img.shields.io/badge/versione-1.6-0D8C9E)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
 ![Dipendenze](https://img.shields.io/badge/dipendenze-nessuna-2ea44f)
@@ -30,6 +30,7 @@
 | 🛰️ **Senza campo** | Un satellite al posto di velocità e segnale, con sotto la batteria dell'iPhone. |
 | ∑ **Conteggi** | Nel menu: velocità massime e dati scaricati e inviati. |
 | 👁️ **Velocità a scelta** | Dal menu puoi togliere i numeri: restano le frecce, che si colorano quando passano dati. |
+| 🚀 **Solo con traffico intenso** | Dal menu: di solito vedi le frecce, i numeri compaiono da soli sopra 2 MB/s in download o 800 KB/s in upload e spariscono quando il traffico cala. |
 | 🪶 **Leggero** | Si aggiorna ogni 2 secondi, ogni 4 a batteria, e si ferma a schermo spento. |
 
 > [!NOTE]
@@ -52,7 +53,9 @@
 | 🛰️ Satellite | L'iPhone **non ha campo** |
 | Nessuna icona | Il Mac non è collegato a nessuna rete |
 
-**Senza i numeri** ("Mostra la velocità nella barra" spento): sopra con la velocità, sotto senza. Con l'hotspot le frecce stanno sopra le tacche basse e non occupano spazio in più.
+**Numeri nella barra:** sempre ("Mostra la velocità nella barra"), solo quando servono ("Mostra solo con traffico intenso") o mai, se sono spente tutte e due. Per comparire servono circa 4-8 secondi di traffico alto, per sparire circa 10 secondi di calma. Le soglie sono in `struct Forte`, in `main.swift`.
+
+**Senza i numeri:** sopra con la velocità, sotto senza. Con l'hotspot le frecce stanno sopra le tacche basse e non occupano spazio in più.
 
 <img src="immagini/senza-velocita.png" alt="Con e senza la velocità" width="80%">
 
@@ -97,6 +100,7 @@ flowchart LR
 ```bash
 APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 "$APP" --demo       # fa vedere tutti i casi nella barra
+"$APP" --forte      # controlla quando compaiono e spariscono i numeri
 "$APP" --hotspot    # legge l'iPhone vicino e controlla il roaming
 ```
 
@@ -108,6 +112,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 
 | Versione | Data | Cosa è arrivato |
 |---|---|---|
+| **1.6** | 25/12/2026 | Opzione "Mostra solo con traffico intenso": i numeri compaiono da soli quando download o upload sono alti |
 | **1.5** | 23/12/2026 | Opzione per nascondere i numeri e lasciare solo le frecce; download arancione |
 | **1.4** | 22/12/2026 | Batteria dell'iPhone anche sotto il satellite, quando non c'è campo |
 | **1.3** | 20/12/2026 | Upload sopra e download sotto; il nome dell'operatore viene ricercato finché non si trova |
