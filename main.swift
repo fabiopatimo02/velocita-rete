@@ -486,7 +486,7 @@ if args.count >= 3, args[1] == "--senzarete" {      // confronto: ferme, al lavo
     let g = NSImage(size: NSSize(width: 530, height: 380), flipped: false) { _ in
         for (z, (sf, c)) in [(NSColor(white: 0.16, alpha: 1), NSColor.white), (NSColor(white: 0.93, alpha: 1), NSColor.black)].enumerated() {
             let y0: CGFloat = z == 0 ? 190 : 0; sf.setFill(); NSRect(x: 0, y: y0, width: 530, height: 190).fill()
-            for (n, (t, i)) in [("Rete ferma (oggi)", disegna("0 K", "0 K", c, numeri: false)), ("Al lavoro (oggi)", disegna("1 M", "1 M", c, numeri: false)), ("Senza rete", disegnaSenzaRete(c))].enumerated() {
+            for (n, (t, i)) in [("Rete ferma", disegna("0 K", "0 K", c, numeri: false)), ("Al lavoro", disegna("1 M", "1 M", c, numeri: false)), ("Senza rete", disegnaSenzaRete(c))].enumerated() {
                 let x = 20 + CGFloat(n) * 170
                 NSAttributedString(string: t, attributes: [.font: NSFont.systemFont(ofSize: 16, weight: .medium), .foregroundColor: c]).draw(at: NSPoint(x: x, y: y0 + 155))
                 let cg = NSGraphicsContext.current!.cgContext; cg.saveGState(); cg.translateBy(x: x, y: y0 + 20); cg.scaleBy(x: 5.6, y: 5.6); i.draw(in: NSRect(origin: .zero, size: i.size)); cg.restoreGState()
