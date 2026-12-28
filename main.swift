@@ -239,6 +239,19 @@ func disegna(_ giu: String, _ su: String, _ colore: NSColor, tipo: String = "", 
         return true
     }
 }
+/// Nessuna rete: le stesse due frecce, spente e con la sbarra rossa, larghe come sempre. L'icona resta, così il menu si apre comunque.
+func disegnaSenzaRete(_ colore: NSColor, sbarra: NSColor = .systemRed) -> NSImage {
+    NSImage(size: NSSize(width: 12.5, height: 22), flipped: false) { _ in
+        let cg = NSGraphicsContext.current!.cgContext
+        cg.beginTransparencyLayer(auxiliaryInfo: nil)
+        let f = disegna("0 K", "0 K", colore, numeri: false); f.draw(in: NSRect(origin: .zero, size: f.size))
+        let l = NSBezierPath(); l.lineCapStyle = .round; l.move(to: NSPoint(x: 0.9, y: 6.2)); l.line(to: NSPoint(x: 11.6, y: 15.8))
+        cg.setBlendMode(.destinationOut); NSColor.black.setStroke(); l.lineWidth = 3.4; l.stroke()      // un po' di vuoto attorno alla sbarra
+        cg.setBlendMode(.normal); sbarra.setStroke(); l.lineWidth = 1.4; l.stroke()
+        cg.endTransparencyLayer()
+        return true
+    }
+}
 /// La velocità è alta? Si accende dopo circa 4 secondi (due letture, o una a batteria), si spegne dopo 10 secondi sotto la metà: i numeri non vanno e vengono.
 struct Forte {
     static let giu = 2e6, su = 0.8e6      // 2 MB/s in download, 800 KB/s in upload: circa un terzo e metà di una linea da 50/12 Mbit
@@ -279,7 +292,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var giu = 0.0, su = 0.0, totGiu = 0.0, totSu = 0.0, maxGiu = 0.0, maxSu = 0.0, dal = Date()
     let ascolto = AscoltoIPhone()
     var daDestra = -1.0
-    var scritto = -999.0, numeriScritti = false
+    var scritto = -999.0, numeriScritti = false, reteScritta = true
     var carica = Carica(), inCarica = false
     var persoAlle: Double?, paeseRete = "", paeseMac: String?, fusoVisto = "", roaming = false
     /// Senza campo le velocità non servono; se però Internet sta passando dal cavo restano, perché sono vere.
@@ -359,24 +372,24 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         forte.leggi(giu, su, t); controllaHotspot(t); mostra()
     }
     func mostra() {
-        // nessuna rete: l'icona sparisce del tutto e torna da sola
-        if item.isVisible != inRete { item.isVisible = inRete }
         // distanza dal bordo destro, utile ad altre icone che vogliono mettersi accanto
         if let f = item.button?.window?.frame, let l = NSScreen.screens.first?.frame.width, f.maxX > 0 {
-            let d = Double(l - f.maxX); if inRete, d != daDestra { daDestra = d; UserDefaults.standard.set(d, forKey: "daDestra") }
+            let d = Double(l - f.maxX); if d != daDestra { daDestra = d; UserDefaults.standard.set(d, forKey: "daDestra") }
         }
-        guard inRete, let b = item.button else { return }
-        let a = velocita(giu), c = velocita(su), k = (numeri ? a + c : "solo\(corta(giu) == "0 K")\(corta(su) == "0 K")") + tipo + nomeInBarra + (senzaCampo ? "sat" : "") + (soloSatellite ? "solo" : "") + (roaming ? "roam" : "") + "b\(batteria)\(inCarica)" + "\(tacche)" + b.effectiveAppearance.name.rawValue
+        guard let b = item.button else { return }
+        let a = velocita(giu), c = velocita(su), k = (inRete ? "" : "senza rete ") + (numeri ? a + c : "solo\(corta(giu) == "0 K")\(corta(su) == "0 K")") + tipo + nomeInBarra + (senzaCampo ? "sat" : "") + (soloSatellite ? "solo" : "") + (roaming ? "roam" : "") + "b\(batteria)\(inCarica)" + "\(tacche)" + b.effectiveAppearance.name.rawValue
         if k == chiave { return }
         chiave = k
-        if alle - scritto >= 30 || numeri != numeriScritti { scritto = alle; numeriScritti = numeri; try? ("\(a) \(c) | hotspot \(hotspot) in uso \(inUso) | \(tipo) \(nomeInBarra) batteria \(batteria) carica \(inCarica) | numeri \(numeri)\n").write(toFile: NSTemporaryDirectory() + "velocita-rete.txt", atomically: true, encoding: .utf8) }
+        if alle - scritto >= 30 || numeri != numeriScritti || inRete != reteScritta { scritto = alle; numeriScritti = numeri; reteScritta = inRete; try? ("\(a) \(c) | hotspot \(hotspot) in uso \(inUso) | \(tipo) \(nomeInBarra) batteria \(batteria) carica \(inCarica) | numeri \(numeri) | rete \(inRete)\n").write(toFile: NSTemporaryDirectory() + "velocita-rete.txt", atomically: true, encoding: .utf8) }
         var colore = NSColor.labelColor
         b.effectiveAppearance.performAsCurrentDrawingAppearance { colore = NSColor(cgColor: NSColor.labelColor.cgColor) ?? .labelColor }
+        if !inRete { b.image = disegnaSenzaRete(colore); b.toolTip = "Nessuna connessione"; return }
         b.image = disegna(corta(giu), corta(su), colore, tipo: tipo, operatore: nomeInBarra, tacche: tacche, senzaCampo: senzaCampo, soloSatellite: soloSatellite, roaming: roaming, batteria: batteria, inCarica: inCarica, numeri: numeri); b.toolTip = "Rete: download \(a), upload \(c)"
     }
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems()
         let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = Calendar.current.isDateInToday(dal) ? "HH:mm" : "d MMM, HH:mm"
+        if !inRete { m.addItem(voce("wifi.slash", "Nessuna connessione: il Mac non è collegato a una rete")); m.addItem(.separator()) }
         if hotspot {
             m.addItem(voce("personalhotspot", "Hotspot iPhone: " + [nomeInBarra, tipo].filter { !$0.isEmpty }.joined(separator: " · ") + (tipo.isEmpty && operatore.isEmpty ? "leggo la rete…" : "")))
             if senzaCampo { m.addItem(voce("exclamationmark.circle", "L'iPhone non ha campo")) } else if tacche > 0 || batteria > 0 { m.addItem(voce("cellularbars", "Segnale \(tacche) su 4 · batteria iPhone \(batteria)%" + (inCarica ? ", in carica" : ""))) }
@@ -463,6 +476,22 @@ if args.count >= 3, args[1] == "--opzione" {      // con e senza velocità: hots
                 let cg = NSGraphicsContext.current!.cgContext; cg.saveGState(); cg.translateBy(x: [20, 400, 590, 780][n], y: (z == 0 ? 210 : 0) + (q == 0 ? 112 : 10)); cg.scaleBy(x: 3.8, y: 3.8)
                 i.draw(in: NSRect(origin: .zero, size: i.size)); cg.restoreGState(); if z == 0 { print(q == 0 ? "con" : "senza", n, i.size.width) }
             } }
+        }
+        return true
+    }
+    if let t = g.tiffRepresentation, let r = NSBitmapImageRep(data: t), let p = r.representation(using: .png, properties: [:]) { try? p.write(to: URL(fileURLWithPath: args[2])) }
+    exit(0)
+}
+if args.count >= 3, args[1] == "--senzarete" {      // confronto: ferme, al lavoro, senza rete; grandi e a misura vera
+    let g = NSImage(size: NSSize(width: 530, height: 380), flipped: false) { _ in
+        for (z, (sf, c)) in [(NSColor(white: 0.16, alpha: 1), NSColor.white), (NSColor(white: 0.93, alpha: 1), NSColor.black)].enumerated() {
+            let y0: CGFloat = z == 0 ? 190 : 0; sf.setFill(); NSRect(x: 0, y: y0, width: 530, height: 190).fill()
+            for (n, (t, i)) in [("Rete ferma (oggi)", disegna("0 K", "0 K", c, numeri: false)), ("Al lavoro (oggi)", disegna("1 M", "1 M", c, numeri: false)), ("Senza rete", disegnaSenzaRete(c))].enumerated() {
+                let x = 20 + CGFloat(n) * 170
+                NSAttributedString(string: t, attributes: [.font: NSFont.systemFont(ofSize: 16, weight: .medium), .foregroundColor: c]).draw(at: NSPoint(x: x, y: y0 + 155))
+                let cg = NSGraphicsContext.current!.cgContext; cg.saveGState(); cg.translateBy(x: x, y: y0 + 20); cg.scaleBy(x: 5.6, y: 5.6); i.draw(in: NSRect(origin: .zero, size: i.size)); cg.restoreGState()
+                i.draw(in: NSRect(x: x + 112, y: y0 + 70, width: i.size.width, height: i.size.height))
+            }
         }
         return true
     }

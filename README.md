@@ -6,7 +6,7 @@
 
 **Upload e download nella barra dei menu del Mac. Con l'hotspot dell'iPhone, anche operatore, tipo di rete, segnale e batteria del telefono.**
 
-![Versione](https://img.shields.io/badge/versione-1.6-0D8C9E)
+![Versione](https://img.shields.io/badge/versione-1.7-0D8C9E)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
 ![Dipendenze](https://img.shields.io/badge/dipendenze-nessuna-2ea44f)
@@ -28,6 +28,7 @@
 | 🔋 **Batteria dell'iPhone** | Linea sottile sotto le tacche, o sotto il satellite: verde in carica, rossa dal 20% in giù. |
 | 🌍 **Roaming** | Segnale giallo se sei su una rete estera. |
 | 🛰️ **Senza campo** | Un satellite al posto di velocità e segnale, con sotto la batteria dell'iPhone. |
+| 🚫 **Senza connessione** | Le frecce restano, grigie con una sbarra rossa: il menu si apre sempre. |
 | ∑ **Conteggi** | Nel menu: velocità massime e dati scaricati e inviati. |
 | 👁️ **Velocità a scelta** | Dal menu puoi togliere i numeri: restano le frecce, che si colorano quando passano dati. |
 | 🚀 **Solo con traffico intenso** | Dal menu: di solito vedi le frecce, i numeri compaiono da soli sopra 2 MB/s in download o 800 KB/s in upload e spariscono quando il traffico cala. |
@@ -51,13 +52,17 @@
 | Linea sotto le tacche o il satellite | **Batteria dell'iPhone** |
 | Tacche gialle | **Roaming** |
 | 🛰️ Satellite | L'iPhone **non ha campo** |
-| Nessuna icona | Il Mac non è collegato a nessuna rete |
+| Frecce grigie con la sbarra rossa | Il Mac **non è collegato** a nessuna rete |
 
 **Numeri nella barra:** sempre ("Mostra la velocità nella barra"), solo quando servono ("Mostra solo con traffico intenso") o mai, se sono spente tutte e due. Per comparire servono circa 4-8 secondi di traffico alto, per sparire circa 10 secondi di calma. Le soglie sono in `struct Forte`, in `main.swift`.
 
 **Senza i numeri:** sopra con la velocità, sotto senza. Con l'hotspot le frecce stanno sopra le tacche basse e non occupano spazio in più.
 
 <img src="immagini/senza-velocita.png" alt="Con e senza la velocità" width="80%">
+
+**Senza connessione:** rete ferma, al lavoro, nessuna rete. La sbarra rossa compare quando manca il collegamento (Wi-Fi, cavo o iPhone); se sei collegato ma Internet non risponde, le frecce restano normali.
+
+<img src="immagini/senza-rete.png" alt="Rete ferma, al lavoro e senza connessione" width="60%">
 
 ---
 
@@ -112,6 +117,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 
 | Versione | Data | Cosa è arrivato |
 |---|---|---|
+| **1.7** | 28/12/2026 | Senza connessione l'icona non sparisce più: frecce con la sbarra rossa, e il menu si apre sempre |
 | **1.6** | 25/12/2026 | Opzione "Mostra solo con traffico intenso": i numeri compaiono da soli quando download o upload sono alti |
 | **1.5** | 23/12/2026 | Opzione per nascondere i numeri e lasciare solo le frecce; download arancione |
 | **1.4** | 22/12/2026 | Batteria dell'iPhone anche sotto il satellite, quando non c'è campo |
@@ -127,7 +133,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 Il progetto è nato chiedendo le cose a Claude, una alla volta. Questi sono i messaggi principali, in ordine:
 
 <details>
-<summary><b>Mostra i 9 prompt</b></summary>
+<summary><b>Mostra i 10 prompt</b></summary>
 
 1. se il mac è connesso via hotspot dall'iphone, mostrami anche con quale operatore e a che "G" sta andando (5G, 4G, 3G, LTE, EDGE, GPRS)
 2. metti a destra icona del segnale e operatore rispetto alla velocità di download e upload
@@ -138,6 +144,7 @@ Il progetto è nato chiedendo le cose a Claude, una alla volta. Questi sono i me
 7. scambia la posizione di download e upload
 8. mostrami l'opzione se mostrare o meno la velocità, poi modifica il colore del download da blu ad arancione
 9. quando non compaiono i numeri metti le frecce accanto
+10. ho deciso di far comparire una icona anche quando non c'è connessione, quindi di non far sparire le frecce, in modo tale da avere sempre un modo per vedere il sottomenu
 
 </details>
 
