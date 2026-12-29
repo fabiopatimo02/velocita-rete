@@ -6,7 +6,7 @@
 
 **Upload e download nella barra dei menu del Mac. Con l'hotspot dell'iPhone, anche operatore, tipo di rete, segnale e batteria del telefono.**
 
-![Versione](https://img.shields.io/badge/versione-1.7-0D8C9E)
+![Versione](https://img.shields.io/badge/versione-2.4-0D8C9E)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
 ![Dipendenze](https://img.shields.io/badge/dipendenze-nessuna-2ea44f)
@@ -117,13 +117,13 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 
 | Versione | Data | Cosa è arrivato |
 |---|---|---|
-| **1.7** | 28/12/2026 | Senza connessione l'icona non sparisce più: frecce con la sbarra rossa, e il menu si apre sempre |
-| **1.6** | 25/12/2026 | Opzione "Mostra solo con traffico intenso": i numeri compaiono da soli quando download o upload sono alti |
-| **1.5** | 23/12/2026 | Opzione per nascondere i numeri e lasciare solo le frecce; download arancione |
-| **1.4** | 22/12/2026 | Batteria dell'iPhone anche sotto il satellite, quando non c'è campo |
-| **1.3** | 20/12/2026 | Upload sopra e download sotto; il nome dell'operatore viene ricercato finché non si trova |
-| **1.2** | 19/12/2026 | Roaming, satellite senza campo, batteria dell'iPhone, icona nascosta senza rete, consumi ridotti |
-| **1.1** | 19/12/2026 | Hotspot dell'iPhone: tacche, tipo di rete e operatore |
+| **2.4** | 28/12/2026 | Senza connessione l'icona non sparisce più: frecce con la sbarra rossa, e il menu si apre sempre |
+| **2.3** | 25/12/2026 | Opzione "Mostra solo con traffico intenso": i numeri compaiono da soli quando download o upload sono alti |
+| **2.2** | 23/12/2026 | Opzione per nascondere i numeri e lasciare solo le frecce; download arancione |
+| **2.1.2** | 22/12/2026 | Batteria dell'iPhone anche sotto il satellite, quando non c'è campo |
+| **2.1.1** | 20/12/2026 | Upload sopra e download sotto; il nome dell'operatore viene ricercato finché non si trova |
+| **2.1** | 19/12/2026 | Roaming, satellite senza campo, batteria dell'iPhone, icona nascosta senza rete, consumi ridotti |
+| **2.0** | 19/12/2026 | Hotspot dell'iPhone: tacche, tipo di rete e operatore |
 | **1.0** | 19/12/2026 | Upload e download su due righe |
 
 ---
