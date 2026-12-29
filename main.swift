@@ -262,13 +262,40 @@ struct Forte {
         if alta >= 3.5 { acceso = true } else if acceso, t - altoAlle >= 10 { acceso = false }
     }
 }
+// Da macOS 27 le icone nei menu sono nascoste, se l'app non chiede di mostrarle (preferredImageVisibility = visibile).
+// Chiesto per nome, così si compila anche con gli strumenti dei macOS precedenti, dove non serve.
+func mostraIcona(_ v: NSMenuItem) {
+    if v.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) { v.setValue(1, forKey: "preferredImageVisibility") }
+}
+
+// Icona del menu: un riquadro di 20 punti, uguale per tutte, col simbolo al centro.
+// La grandezza segue l'area del simbolo: così quelli larghi e quelli alti sembrano grandi uguali.
+// Il simbolo si misura sul disegno vero, perché i margini di Apple cambiano da uno all'altro.
+var simboliPronti: [String: NSImage] = [:]
+func simboloMenu(_ nome: String) -> NSImage? {
+    if let i = simboliPronti[nome] { return i }
+    guard let i = NSImage(systemSymbolName: nome, accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 40, weight: .medium)) else { return nil }
+    let L = 120
+    guard let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: L, pixelsHigh: L, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: L * 4, bitsPerPixel: 32), let d = r.bitmapData else { return nil }
+    NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: r)
+    i.draw(in: NSRect(origin: .zero, size: i.size)); NSGraphicsContext.restoreGraphicsState()
+    var sx = L, dx = 0, giu = L, su = 0
+    for y in 0..<L { for x in 0..<L where d[(y * L + x) * 4 + 3] > 25 { sx = min(sx, x); dx = max(dx, x + 1); giu = min(giu, L - y - 1); su = max(su, L - y) } }
+    guard dx > sx else { return nil }
+    let e = NSRect(x: sx, y: giu, width: dx - sx, height: su - giu), z = min(14 / (e.width * e.height).squareRoot(), 19 / e.width, 16 / e.height), w = e.width * z, h = e.height * z
+    let img = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { _ in
+        i.draw(in: NSRect(x: 10 - w / 2, y: 10 - h / 2, width: w, height: h), from: e, operation: .sourceOver, fraction: 1); return true
+    }
+    img.isTemplate = true      // prende da solo il colore del testo, col tema chiaro e scuro
+    simboliPronti[nome] = img; return img
+}
+
 func voce(_ simbolo: String, _ titolo: String, azione: Selector? = nil, _ chi: AnyObject? = nil) -> NSMenuItem {
     let m = NSMenuItem(title: titolo, action: azione, keyEquivalent: ""); m.target = chi; m.isEnabled = azione != nil
     let t = NSMutableAttributedString()
-    if let i = NSImage(systemSymbolName: simbolo, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 12, weight: .regular)) {
-        let a = NSTextAttachment(); a.image = i; a.bounds = CGRect(x: 0, y: -2, width: i.size.width, height: i.size.height)
-        t.append(NSAttributedString(attachment: a)); t.append(NSAttributedString(string: "  "))
-    }
+    m.image = simboloMenu(simbolo); mostraIcona(m)
     t.append(NSAttributedString(string: titolo, attributes: [.font: NSFont.menuFont(ofSize: 13)])); m.attributedTitle = t
     return m
 }

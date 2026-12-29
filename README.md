@@ -6,7 +6,7 @@
 
 **Upload e download nella barra dei menu del Mac. Con l'hotspot dell'iPhone, anche operatore, tipo di rete, segnale e batteria del telefono.**
 
-![Versione](https://img.shields.io/badge/versione-2.4-0D8C9E)
+![Versione](https://img.shields.io/badge/versione-2.4.1-0D8C9E)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-000000?logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)
 ![Dipendenze](https://img.shields.io/badge/dipendenze-nessuna-2ea44f)
@@ -117,6 +117,7 @@ APP="$HOME/Applications/Velocità Rete.app/Contents/MacOS/VelocitaRete"
 
 | Versione | Data | Cosa è arrivato |
 |---|---|---|
+| **2.4.1** | 29/12/2026 | Icone del menu tutte della stessa grandezza e centrate, con le scritte allineate |
 | **2.4** | 28/12/2026 | Senza connessione l'icona non sparisce più: frecce con la sbarra rossa, e il menu si apre sempre |
 | **2.3** | 25/12/2026 | Opzione "Mostra solo con traffico intenso": i numeri compaiono da soli quando download o upload sono alti |
 | **2.2** | 23/12/2026 | Opzione per nascondere i numeri e lasciare solo le frecce; download arancione |
